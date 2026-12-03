@@ -162,7 +162,28 @@ class OpenAiTranslator(
 
 /** Google Gemini: one call listens to the Swahili audio and returns both transcript and translation. */
 class GeminiTranslator(private val key: String, private val model: String) : Translator {
+    companion object {
+        const val BACKUP_MODEL = "gemini-flash-lite-latest"
+        private val BUSY_CODES = setOf(429, 500, 503, 504)
+    }
+
+    /** Tries the chosen model, retries once if Google is busy, then falls back to the lighter model. */
     override fun translate(pcm: ByteArray, context: List<String>): PhraseResult {
+        val models = if (model == BACKUP_MODEL) listOf(model, model) else listOf(model, BACKUP_MODEL)
+        var last: ApiException? = null
+        for ((i, m) in models.withIndex()) {
+            try {
+                return translateWith(m, pcm, context)
+            } catch (e: ApiException) {
+                if (e.code !in BUSY_CODES) throw e
+                last = e
+                if (i == 0) Thread.sleep(700)
+            }
+        }
+        throw last ?: ApiException(503, "Gemini is busy")
+    }
+
+    private fun translateWith(model: String, pcm: ByteArray, context: List<String>): PhraseResult {
         val wav = Wav.fromPcm16(pcm, AudioSegmenter.SAMPLE_RATE)
         val prompt = buildString {
             append("This audio is a short piece of live speech, mostly in Swahili ")

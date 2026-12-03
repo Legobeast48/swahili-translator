@@ -12,8 +12,8 @@ android {
         applicationId = "com.jlegg.sikiliza"
         minSdk = 26
         targetSdk = 34
-        versionCode = 1
-        versionName = "0.1"
+        versionCode = 2
+        versionName = "0.2"
     }
 
     // A fixed signing key is kept in the repo so each new build installs
