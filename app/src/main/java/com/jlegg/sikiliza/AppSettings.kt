@@ -2,10 +2,12 @@ package com.jlegg.sikiliza
 
 import android.content.Context
 
-enum class Provider { GOOGLE, OPENAI }
+enum class Provider { GEMINI, GOOGLE, OPENAI }
 
 data class AppSettings(
-    val provider: Provider = Provider.GOOGLE,
+    val provider: Provider = Provider.GEMINI,
+    val geminiKey: String = "",
+    val geminiModel: String = "gemini-flash-latest",
     val googleKey: String = "",
     val swahiliLocale: String = "sw-TZ",
     val openAiKey: String = "",
@@ -19,6 +21,7 @@ data class AppSettings(
     val speakAloud: Boolean = true,
 ) {
     fun hasKey(): Boolean = when (provider) {
+        Provider.GEMINI -> geminiKey.isNotBlank()
         Provider.GOOGLE -> googleKey.isNotBlank()
         Provider.OPENAI -> openAiKey.isNotBlank()
     }
@@ -36,6 +39,8 @@ data class AppSettings(
             }
             return AppSettings(
                 provider = provider,
+                geminiKey = p.getString("geminiKey", d.geminiKey) ?: "",
+                geminiModel = p.getString("geminiModel", d.geminiModel) ?: d.geminiModel,
                 googleKey = p.getString("googleKey", d.googleKey) ?: "",
                 swahiliLocale = p.getString("swahiliLocale", d.swahiliLocale) ?: d.swahiliLocale,
                 openAiKey = p.getString("openAiKey", d.openAiKey) ?: "",
@@ -54,6 +59,8 @@ data class AppSettings(
         fun save(context: Context, s: AppSettings) {
             context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
                 .putString("provider", s.provider.name)
+                .putString("geminiKey", s.geminiKey)
+                .putString("geminiModel", s.geminiModel)
                 .putString("googleKey", s.googleKey)
                 .putString("swahiliLocale", s.swahiliLocale)
                 .putString("openAiKey", s.openAiKey)

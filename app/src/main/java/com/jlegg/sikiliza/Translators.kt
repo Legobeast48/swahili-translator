@@ -159,3 +159,61 @@ class OpenAiTranslator(
         return PhraseResult(swahili, english)
     }
 }
+
+/** Google Gemini: one call listens to the Swahili audio and returns both transcript and translation. */
+class GeminiTranslator(private val key: String, private val model: String) : Translator {
+    override fun translate(pcm: ByteArray, context: List<String>): PhraseResult {
+        val wav = Wav.fromPcm16(pcm, AudioSegmenter.SAMPLE_RATE)
+        val prompt = buildString {
+            append("This audio is a short piece of live speech, mostly in Swahili ")
+            append("(it may include Sheng or some English). ")
+            append("1) Write down exactly what is said, in the language spoken. ")
+            append("2) Translate it into natural, concise English. ")
+            append("If there is no clear speech, return empty strings. Never invent words that were not spoken. ")
+            append("Reply only with JSON: {\"swahili\": \"...\", \"english\": \"...\"}")
+            if (context.isNotEmpty()) {
+                append("\nEarlier in the conversation, for context only: ")
+                append(context.joinToString(" | "))
+            }
+        }
+        val parts = JSONArray()
+            .put(JSONObject().put("text", prompt))
+            .put(
+                JSONObject().put(
+                    "inline_data",
+                    JSONObject()
+                        .put("mime_type", "audio/wav")
+                        .put("data", Base64.encodeToString(wav, Base64.NO_WRAP))
+                )
+            )
+        val body = JSONObject()
+            .put("contents", JSONArray().put(JSONObject().put("role", "user").put("parts", parts)))
+            .put(
+                "generationConfig",
+                JSONObject().put("responseMimeType", "application/json").put("temperature", 0)
+            )
+        val resp = Http.postJson(
+            "https://generativelanguage.googleapis.com/v1beta/models/$model:generateContent",
+            body,
+            mapOf("x-goog-api-key" to key)
+        )
+        val candidates = resp.optJSONArray("candidates") ?: return PhraseResult("", "")
+        if (candidates.length() == 0) return PhraseResult("", "")
+        val outParts = candidates.getJSONObject(0).optJSONObject("content")?.optJSONArray("parts")
+            ?: return PhraseResult("", "")
+        val sb = StringBuilder()
+        for (i in 0 until outParts.length()) {
+            val p = outParts.getJSONObject(i)
+            if (!p.optBoolean("thought", false)) sb.append(p.optString("text"))
+        }
+        var text = sb.toString().trim()
+        if (text.startsWith("```")) {
+            text = text.removePrefix("```json").removePrefix("```").removeSuffix("```").trim()
+        }
+        val start = text.indexOf('{')
+        val end = text.lastIndexOf('}')
+        if (start < 0 || end <= start) return PhraseResult("", "")
+        val json = JSONObject(text.substring(start, end + 1))
+        return PhraseResult(json.optString("swahili").trim(), json.optString("english").trim())
+    }
+}

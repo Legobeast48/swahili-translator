@@ -104,6 +104,7 @@ class TranslateService : Service() {
             return
         }
         val translator: Translator = when (settings.provider) {
+            Provider.GEMINI -> GeminiTranslator(settings.geminiKey.trim(), settings.geminiModel.trim())
             Provider.GOOGLE -> GoogleTranslator(settings.googleKey.trim(), settings.swahiliLocale)
             Provider.OPENAI -> OpenAiTranslator(
                 settings.openAiKey.trim(),

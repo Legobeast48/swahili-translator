@@ -13,6 +13,14 @@ Phrases are translated in parallel and spoken in the order they were heard. Expe
 
 If no headphones are connected, the English plays from the phone's speaker. While it plays, the app stops listening so it doesn't pick up its own voice.
 
+## Easiest: free Gemini API key (no card needed, on a laptop)
+
+1. Go to <https://aistudio.google.com> and sign in with a Google account.
+2. Click **Get API key → Create API key**, and copy it.
+3. In the app: **Settings → Google Gemini → Gemini API key**, then paste it in.
+
+The free tier has per-minute and daily request limits, and Google may use free-tier data to improve its products. If you reach the limit, the app shows a "Quota or rate limit" message.
+
 ## Getting a Google Cloud API key (on a laptop)
 
 1. Go to <https://console.cloud.google.com> and sign in with a Google account.

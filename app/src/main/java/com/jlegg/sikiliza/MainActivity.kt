@@ -442,7 +442,10 @@ fun SettingsScreen(onBack: () -> Unit) {
             Hint("Changes take effect the next time you press START.")
 
             SectionTitle("Translation service")
-            RadioRow("Google Cloud (recommended for Swahili)", s.provider == Provider.GOOGLE) {
+            RadioRow("Google Gemini (free, no card needed)", s.provider == Provider.GEMINI) {
+                update(s.copy(provider = Provider.GEMINI))
+            }
+            RadioRow("Google Cloud Speech + Translate", s.provider == Provider.GOOGLE) {
                 update(s.copy(provider = Provider.GOOGLE))
             }
             RadioRow("OpenAI", s.provider == Provider.OPENAI) {
@@ -450,7 +453,19 @@ fun SettingsScreen(onBack: () -> Unit) {
             }
             Spacer(Modifier.height(8.dp))
 
-            if (s.provider == Provider.GOOGLE) {
+            if (s.provider == Provider.GEMINI) {
+                KeyField("Gemini API key", s.geminiKey) { update(s.copy(geminiKey = it)) }
+                Spacer(Modifier.height(4.dp))
+                Hint("Free key from aistudio.google.com (Get API key). The free tier has a daily limit.")
+                Spacer(Modifier.height(8.dp))
+                OutlinedTextField(
+                    value = s.geminiModel,
+                    onValueChange = { update(s.copy(geminiModel = it.trim())) },
+                    label = { Text("Gemini model") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            } else if (s.provider == Provider.GOOGLE) {
                 KeyField("Google Cloud API key", s.googleKey) { update(s.copy(googleKey = it)) }
                 Spacer(Modifier.height(4.dp))
                 Hint("The key needs the Cloud Speech-to-Text API and Cloud Translation API switched on.")
